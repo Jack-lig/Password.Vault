@@ -4,12 +4,71 @@ import base64
 import os
 import secrets
 import string
+import math
 import pandas as pd
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.fernet import Fernet, InvalidToken
 
 st.set_page_config(page_title="Zero-Knowledge Password Vault", page_icon="🔐", layout="wide")
+
+# --- CUSTOM INTERCHANGING BACKGROUND GALLERY ---
+def encode_image(image_file: str):
+    if os.path.exists(image_file):
+        with open(image_file, "rb") as f:
+            return base64.b64encode(f.read()).decode()
+    return None
+
+def set_interchanging_backgrounds(img1_path: str, img2_path: str, cycle_seconds: int = 12):
+    b64_1 = encode_image(img1_path)
+    b64_2 = encode_image(img2_path)
+
+    if b64_1 and b64_2:
+        css = f"""
+        <style>
+        @keyframes bgSwap {{
+            0%, 42% {{
+                background-image: linear-gradient(rgba(10, 14, 23, 0.68), rgba(10, 14, 23, 0.82)),
+                                  url("data:image/png;base64,{b64_1}");
+            }}
+            50%, 92% {{
+                background-image: linear-gradient(rgba(10, 18, 20, 0.68), rgba(10, 18, 20, 0.82)),
+                                  url("data:image/png;base64,{b64_2}");
+            }}
+            100% {{
+                background-image: linear-gradient(rgba(10, 14, 23, 0.68), rgba(10, 14, 23, 0.82)),
+                                  url("data:image/png;base64,{b64_1}");
+            }}
+        }}
+        .stApp {{
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            animation: bgSwap {cycle_seconds}s infinite ease-in-out;
+        }}
+        [data-testid="stSidebar"] {{
+            background-color: rgba(12, 17, 26, 0.88);
+        }}
+        </style>
+        """
+        st.markdown(css, unsafe_allow_html=True)
+    elif b64_1 or b64_2:
+        single_b64 = b64_1 or b64_2
+        css = f"""
+        <style>
+        .stApp {{
+            background-image: linear-gradient(rgba(10, 14, 23, 0.72), rgba(10, 14, 23, 0.85)),
+                              url("data:image/png;base64,{single_b64}");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }}
+        </style>
+        """
+        st.markdown(css, unsafe_allow_html=True)
+
+# Automatically crossfade between bg_blue.png and bg_teal.png every 12 seconds
+set_interchanging_backgrounds("bg_blue.png", "bg_teal.png", cycle_seconds=12)
 
 # --- 1. DATABASE INITIALIZATION (SQLite) ---
 DB_FILE = "vault_v2.db"
@@ -73,11 +132,8 @@ def generate_secure_password(length=16, use_upper=True, use_digits=True, use_sym
         alphabet += symbols
         required_chars.append(secrets.choice(symbols))
 
-    # Fill remaining length using cryptographically secure randomness
     remaining_length = max(0, length - len(required_chars))
     password_chars = required_chars + [secrets.choice(alphabet) for _ in range(remaining_length)]
-    
-    # Shuffle securely using SystemRandom so required characters aren't always at the start
     secrets.SystemRandom().shuffle(password_chars)
     return "".join(password_chars)
 
@@ -100,7 +156,6 @@ salt = get_salt()
 fernet_key = derive_fernet_key(master_pw, salt)
 cipher = Fernet(fernet_key)
 
-# Initialize session state for generated password
 if "generated_pw" not in st.session_state:
     st.session_state.generated_pw = ""
 
@@ -113,8 +168,8 @@ tab1, tab2, tab3, tab4 = st.tabs([
 
 # TAB 1: Cryptographic Password Generator
 with tab1:
-    st.subheader("Cryptographically Secure Password Generator (`secrets`)")
-    st.write("Unlike standard `random` (which uses predictable math formulas), Python's `secrets` module pulls true hardware entropy from your operating system.")
+    st.subheader("Cryptographic Password Generator (`secrets`)")
+    st.write("Unlike standard `random`, Python's `secrets` module pulls true hardware entropy from your operating system.")
 
     col_len, col_opts = st.columns([2, 1])
     with col_len:
@@ -131,9 +186,7 @@ with tab1:
 
     if st.session_state.generated_pw:
         st.code(st.session_state.generated_pw, language="text")
-        # Calculate approximate entropy bits: L * log2(PoolSize)
         pool_size = 26 + (26 if use_upper else 0) + (10 if use_digits else 0) + (26 if use_symbols else 0)
-        import math
         entropy_bits = pw_length * math.log2(pool_size)
         st.success(f"Estimated Cryptographic Entropy: **{entropy_bits:.1f} bits** (Values > 80 bits resist modern brute-force attacks).")
 
@@ -146,7 +199,6 @@ with tab2:
     with col2:
         username = st.text_input("Username / Email", placeholder="student@example.com")
     with col3:
-        # Auto-fills with the newly generated password if available
         plain_pw = st.text_input(
             "Password to Encrypt",
             value=st.session_state.generated_pw,
@@ -164,7 +216,7 @@ with tab2:
             )
             conn.commit()
             conn.close()
-            st.session_state.generated_pw = ""  # Clear from memory after saving
+            st.session_state.generated_pw = ""
             st.success(f"Encrypted credential for **{service}** saved securely!")
         else:
             st.error("Please fill in all three fields.")
