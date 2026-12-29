@@ -13,58 +13,63 @@ from cryptography.fernet import Fernet, InvalidToken
 st.set_page_config(page_title="Zero-Knowledge Password Vault", page_icon="🔐", layout="wide")
 
 # --- CUSTOM INTERCHANGING BACKGROUND GALLERY ---
-def encode_image(image_file: str):
-    if os.path.exists(image_file):
-        with open(image_file, "rb") as f:
-            return base64.b64encode(f.read()).decode()
-    return None
 
-def set_interchanging_backgrounds(img1_path: str, img2_path: str, cycle_seconds: int = 12):
-    b64_1 = encode_image(img1_path)
-    b64_2 = encode_image(img2_path)
+def load_any_extension(base_name: str):
+    for ext in [".png", ".jpg", ".jpeg", ".webp", ".PNG", ".JPG", ".JPEG"]:
+        full_path = base_name + ext
+        if os.path.exists(full_path):
+            mime = "jpeg" if ext.lower() in [".jpg", ".jpeg"] else ext.lower().replace(".", "")
+            with open(full_path, "rb") as f:
+                return base64.b64encode(f.read()).decode(), mime
+    return None, None
 
-    if b64_1 and b64_2:
+def set_interchanging_backgrounds(name1: str, name2: str, cycle_seconds: int = 12):
+    img1 = load_any_extension(name1)
+    img2 = load_any_extension(name2)
+
+    if img1[0] and img2[0]:
         css = f"""
         <style>
-        @keyframes bgSwap {{
-            0%, 42% {{
-                background-image: linear-gradient(rgba(10, 14, 23, 0.68), rgba(10, 14, 23, 0.82)),
-                                  url("data:image/png;base64,{b64_1}");
-            }}
-            50%, 92% {{
-                background-image: linear-gradient(rgba(10, 18, 20, 0.68), rgba(10, 18, 20, 0.82)),
-                                  url("data:image/png;base64,{b64_2}");
-            }}
-            100% {{
-                background-image: linear-gradient(rgba(10, 14, 23, 0.68), rgba(10, 14, 23, 0.82)),
-                                  url("data:image/png;base64,{b64_1}");
-            }}
+        /* Make Streamlit's default solid background transparent */
+        .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
+            background: transparent !important;
         }}
-        .stApp {{
+        /* Fixed dual-layer background behind the entire app */
+        .bg-layer-1, .bg-layer-2 {{
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
             background-size: cover;
             background-position: center;
-            background-attachment: fixed;
-            animation: bgSwap {cycle_seconds}s infinite ease-in-out;
+            z-index: -1;
+            pointer-events: none;
+        }}
+        .bg-layer-1 {{
+            background-image: linear-gradient(rgba(10, 14, 23, 0.65), rgba(10, 14, 23, 0.80)),
+                              url("data:image/{img1[1]};base64,{img1[0]}");
+        }}
+        .bg-layer-2 {{
+            background-image: linear-gradient(rgba(10, 18, 20, 0.65), rgba(10, 18, 20, 0.80)),
+                              url("data:image/{img2[1]};base64,{img2[0]}");
+            animation: fadeLayer {cycle_seconds}s infinite ease-in-out;
+        }}
+        @keyframes fadeLayer {{
+            0%, 40%   {{ opacity: 0; }}
+            50%, 90%  {{ opacity: 1; }}
+            100%      {{ opacity: 0; }}
         }}
         [data-testid="stSidebar"] {{
-            background-color: rgba(12, 17, 26, 0.88);
+            background-color: rgba(12, 17, 26, 0.88) !important;
         }}
         </style>
+        <div class="bg-layer-1"></div>
+        <div class="bg-layer-2"></div>
         """
         st.markdown(css, unsafe_allow_html=True)
-    elif b64_1 or b64_2:
-        single_b64 = b64_1 or b64_2
-        css = f"""
-        <style>
-        .stApp {{
-            background-image: linear-gradient(rgba(10, 14, 23, 0.72), rgba(10, 14, 23, 0.85)),
-                              url("data:image/png;base64,{single_b64}");
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
-        }}
-        </style>
-        """
+    else:
+        st.sidebar.warning(f"⚠️ Background images not found. Uploaded files in folder: {os.listdir('.')}")
+
+set_interchanging_backgrounds("bg_blue", "bg_teal", cycle_seconds=12)
+
         st.markdown(css, unsafe_allow_html=True)
 
 # Automatically crossfade between bg_blue.png and bg_teal.png every 12 seconds
