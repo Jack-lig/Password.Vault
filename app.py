@@ -70,7 +70,6 @@ def set_interchanging_backgrounds(name1: str, name2: str, cycle_seconds: int = 1
 
 set_interchanging_backgrounds("bg_blue", "bg_teal", cycle_seconds=12)
 
-        st.markdown(css, unsafe_allow_html=True)
 
 # Automatically crossfade between bg_blue.png and bg_teal.png every 12 seconds
 set_interchanging_backgrounds("bg_blue.png", "bg_teal.png", cycle_seconds=12)
