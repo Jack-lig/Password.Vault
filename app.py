@@ -65,9 +65,7 @@ def set_interchanging_backgrounds(name1: str, name2: str, cycle_seconds: int = 1
         <div class="bg-layer-2"></div>
         """
         st.markdown(css, unsafe_allow_html=True)
-    else:
-        st.sidebar.warning(f"⚠️ Background images not found. Uploaded files in folder: {os.listdir('.')}")
-
+   
 set_interchanging_backgrounds("bg_blue", "bg_teal", cycle_seconds=12)
 
 
