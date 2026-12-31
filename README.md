@@ -2,7 +2,13 @@
 
 A zero-knowledge credential manager and cryptographic security demonstrator built with **Python**, **SQLite**, **Cryptography (Fernet)**, and **Streamlit**.
 
-> **Live Interactive Web App:** *[Paste your Streamlit Community Cloud URL here once deployed]*
+**Live Interactive Web App:** *https://password-vault01.streamlit.app/*
+
+[#cryptography](https://github.com/topics/cryptography)
+[#zero-knowledge](https://github.com/topics/zero-knowledge)
+[#python](https://github.com/topics/python)
+[#streamlit](https://github.com/topics/streamlit)
+[#cybersecurity](https://github.com/topics/cybersecurity)
 
 ---
 
